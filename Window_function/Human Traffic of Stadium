@@ -1,0 +1,26 @@
+
+WITH temp AS (
+    SELECT
+        id,
+        visit_date,
+        people,
+        id - ROW_NUMBER() OVER(ORDER BY id) AS grp
+    FROM Stadium
+    WHERE people >= 100
+),
+consecutive AS (
+    SELECT grp
+    FROM temp
+    GROUP BY grp
+    HAVING COUNT(*) >= 3
+)
+SELECT
+    id,
+    visit_date,
+    people
+FROM temp
+WHERE grp IN (SELECT grp FROM consecutive)
+ORDER BY visit_date;
+
+
+
