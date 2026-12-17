@@ -1,0 +1,12 @@
+
+with GainLose as
+(select stock_name,
+   sum(case when operation = 'Sell' then price else 0 end) as sellPrice,
+   sum(case when operation = 'Buy' then price else 0 end)
+    as buyprice
+   from Stocks
+   group by stock_name)
+
+select stock_name, sellPrice-buyPrice as capital_gain_loss from GainLose;
+
+
