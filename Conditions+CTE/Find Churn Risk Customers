@@ -1,0 +1,40 @@
+# Write your MySQL query statement below
+with ranked_events as (
+    select *,
+           row_number() over (
+               partition by user_id
+               order by event_date desc, event_id desc
+           ) as rn
+    from subscription_events
+),
+
+user_stats as (
+    select
+        user_id,
+        min(event_date) as first_date,
+        max(event_date) as last_date,
+        max(monthly_amount) as max_historical_amount,
+        sum(case when event_type = 'downgrade' then 1 else 0 end) as downgrade_count
+    from subscription_events
+    group by user_id
+)
+
+select
+    r.user_id,
+    r.plan_name as current_plan,
+    r.monthly_amount as current_monthly_amount,
+    s.max_historical_amount,
+    datediff(s.last_date, s.first_date) as days_as_subscriber
+from ranked_events r
+join user_stats s
+on r.user_id = s.user_id
+
+where r.rn = 1
+    and r.event_type != 'cancel'
+    and s.downgrade_count >= 1
+    and r.monthly_amount < 0.5 * s.max_historical_amount
+    and datediff(s.last_date, s.first_date) >= 60
+
+order by days_as_subscriber desc, r.user_id asc;
+
+
